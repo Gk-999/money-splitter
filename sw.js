@@ -2,7 +2,7 @@
    Pages: network first (so updates show immediately when online), cached copy when offline.
    CSS / icons / fonts: served from cache instantly and refreshed in the background.
    Bump VERSION only if you need to force-clear old caches. */
-const VERSION = "ps-1";
+const VERSION = "ps-2";
 const CORE = [
   "./",
   "index.html",
@@ -36,7 +36,8 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
-  if (url.origin !== self.location.origin && !isFont) return; // leave WhatsApp etc. alone
+  const isLib = url.hostname === "cdn.jsdelivr.net";   // QR scanner / QR code libraries, cached after first use
+  if (url.origin !== self.location.origin && !isFont && !isLib) return; // leave WhatsApp etc. alone
 
   // Page loads: network first, fall back to the cached page (ignoring ?mode=… and similar)
   if (req.mode === "navigate") {

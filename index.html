@@ -65,6 +65,7 @@
     "Tap anyone's balance to see exactly which items make up their share",
     "Fewest payments needed to settle up, with a tick to mark each payment as paid",
     "Start a new split with the same people in one tap, with undo",
+    "Pay friends with UPI in one tap, or scan a shop's UPI QR code to pay and add the expense",
     "Share a full summary on WhatsApp or as a link",
     "Save and import projects as a JSON file",
     "No signup, no account, data stays on your device",
@@ -82,6 +83,7 @@
     {"@type":"Question","name":"What is Shared Pot mode?","acceptedAnswer":{"@type":"Answer","text":"Use Shared Pot when everyone puts money in first, for example ₹500 each, and one person holds the pot and pays for things. PantherSplits then tells you how much the holder should refund if money is left over, or how much everyone should top up if the pot was overspent."}},
     {"@type":"Question","name":"Can I split an expense between only some people?","acceptedAnswer":{"@type":"Answer","text":"Yes. In both modes you can choose who each expense was for, so an item only a few people shared is divided only among them. Expenses are grouped by who shared them, with the amount each person pays."}},
     {"@type":"Question","name":"Can I start a new split with the same group?","acceptedAnswer":{"@type":"Answer","text":"Yes. Tap New split and choose Same people, clear expenses. Your group stays, the expenses are cleared, and you can undo it for a few seconds."}},
+    {"@type":"Question","name":"Can I pay my friends with UPI from PantherSplits?","acceptedAnswer":{"@type":"Answer","text":"Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay to open your UPI app with the amount filled in, then confirm once it goes through. You can also scan a shop's UPI QR code to pay and add the expense in one step."}},
     {"@type":"Question","name":"How do I share the result with my group?","acceptedAnswer":{"@type":"Answer","text":"Tap WhatsApp to send a full summary of expenses and who pays whom, or tap Copy link to share a link that opens the same split in anyone's browser."}}
    ]
   }
@@ -250,8 +252,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer
 .rs-field input{width:74px;border:0;background:transparent;padding:5px 0;font-size:14px;font-weight:700}
 
 /* ---------- participants ---------- */
-.p-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
-body[data-mode="pool"] .p-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.p-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:8px}
+body[data-mode="pool"] .p-grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.p-row .p-input{min-width:64px}
 .pot-row .p-input{min-width:70px}
 .p-row{position:relative;display:flex;align-items:center;gap:7px;background:var(--cream);border-radius:11px;padding:4px 6px 4px 4px}
 .p-row::before,.p-row::after{
@@ -386,8 +389,49 @@ body[data-mode="pool"] .p-grid{grid-template-columns:repeat(auto-fill,minmax(300
 .share-actions .btn{flex:1}
 .notice{font-size:11.5px;color:var(--muted);margin-top:9px;line-height:1.5;text-align:center}
 
+/* ---------- UPI / you ---------- */
+.upi-pill{border:1.5px dashed #cfc7ad;background:transparent;color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.03em;border-radius:999px;padding:3px 8px;cursor:pointer;flex:none;white-space:nowrap}
+.upi-pill:hover{border-color:var(--jungle-600);color:var(--jungle-800)}
+.upi-pill.set{border:1.5px solid #bfe0c9;background:#e4f4e9;color:var(--good)}
+.p-avatar.me{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--amber-deep)}
+.me-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:-4px 0 10px}
+.me-line strong{color:var(--jungle-800)}
+.link-btn{border:0;background:transparent;color:var(--jungle-700);font-weight:800;font-size:12.5px;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}
+.pay-btn{border:0;background:var(--jungle-800);color:var(--cream);font-weight:800;font-size:12px;border-radius:8px;padding:6px 11px;cursor:pointer;flex:none;white-space:nowrap}
+.pay-btn:hover{background:var(--jungle-700)}
+.settle-row.done .pay-btn{display:none}
+.scan-btn{width:100%;margin-top:8px}
+
+/* ---------- sheet (dialog) ---------- */
+.sheet-backdrop{position:fixed;inset:0;z-index:120;background:rgba(10,15,12,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet-backdrop[hidden]{display:none}
+.sheet{background:var(--paper);border-radius:18px;width:min(460px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);padding:20px}
+.sheet h3{font-family:'Fraunces',Georgia,serif;font-size:19px;margin:0 0 6px}
+.sheet p{font-size:13.5px;color:#3d443b;margin:0 0 12px;line-height:1.5}
+.sheet .small{font-size:12px;color:var(--muted)}
+.sheet label.lbl{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 6px}
+.sheet-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.sheet-actions .grow{margin-right:auto}
+.sheet-err{color:var(--bad);font-size:12.5px;font-weight:700;margin:6px 0 0}
+.sheet-err[hidden]{display:none}
+.who-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.who-list .chip{font-size:13.5px;padding:6px 14px 6px 6px}
+.who-list .chip .dot{width:24px;height:24px;font-size:11px}
+.scan-view{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:1/1;max-height:60vh;margin:6px 0 10px}
+.scan-view video{width:100%;height:100%;object-fit:cover;display:block}
+.scan-frame{position:absolute;inset:16%;border:3px solid rgba(247,204,109,.9);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.payee-box{background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.payee-box strong{display:block;font-size:15px}
+.payee-box span{font-size:12.5px;color:var(--muted);word-break:break-all}
+.qr-box{display:flex;justify-content:center;background:#fff;border-radius:12px;padding:10px;margin:6px 0 10px}
+.qr-box svg,.qr-box img{width:220px;height:220px}
+.copy-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13.5px}
+.copy-row b{font-variant-numeric:tabular-nums;word-break:break-all}
+.app-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.sheet .field input[readonly]{background:var(--cream);color:var(--muted)}
+
 /* ---------- toast ---------- */
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:14px;background:var(--jungle-900);color:var(--cream);padding:11px 12px 11px 16px;border-radius:12px;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);font-size:13.5px;font-weight:600;max-width:calc(100% - 24px)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:130;display:flex;align-items:center;gap:14px;background:var(--jungle-900);color:var(--cream);padding:11px 12px 11px 16px;border-radius:12px;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);font-size:13.5px;font-weight:600;max-width:calc(100% - 24px)}
 .toast[hidden]{display:none}
 .toast button{border:0;background:transparent;color:var(--amber-soft);font-weight:800;font-size:13.5px;cursor:pointer;padding:4px 6px;border-radius:6px}
 .toast button:hover{background:rgba(255,255,255,.08)}
@@ -563,6 +607,10 @@ footer.site-footer a:hover{text-decoration:underline}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     Add expense
    </button>
+   <button class="btn btn-outline scan-btn" onclick="startScanPay()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 12h8"/></svg>
+    Scan &amp; pay with UPI
+   </button>
    <div class="list-bar" id="listBar" hidden>
     <span class="list-title" id="listTitle">Expenses</span>
     <div class="mini-seg" role="group" aria-label="Arrange expenses">
@@ -592,6 +640,7 @@ footer.site-footer a:hover{text-decoration:underline}
     <h2>Settle up</h2>
     <p class="hint">The fewest payments to make everyone even. Tick each one once it's paid.</p>
    </div>
+   <div id="meLine" class="me-line"></div>
    <div id="settleSummary" class="settle-summary"></div>
    <div id="settlement" class="settle-scroll"></div>
    <div class="share-actions">
@@ -639,7 +688,7 @@ footer.site-footer a:hover{text-decoration:underline}
    <li><strong>Add people.</strong> Type each name and press Enter. In Shared Pot mode, set how much everyone puts in and mark who holds the pot.</li>
    <li><strong>Log expenses.</strong> Enter what it was and the amount, tap who paid (in Split mode) and who it was for.</li>
    <li><strong>Check the balances.</strong> Expenses are grouped by who shared them, with the amount each person pays. Tap anyone's name to see exactly which items make up their share.</li>
-   <li><strong>Settle up and share.</strong> Follow the suggested payments, tick each one when it's paid, and share the summary on WhatsApp or as a link.</li>
+   <li><strong>Settle up and share.</strong> Tap Pay to send money with your UPI app, tick each payment once it's done, and share the summary on WhatsApp or as a link.</li>
   </ol>
  </section>
 
@@ -653,6 +702,7 @@ footer.site-footer a:hover{text-decoration:underline}
    <li>Shared Pot mode with automatic leftover and overspend reconciliation</li>
    <li>Fewest payments to settle up, with a tick to mark each as paid</li>
    <li>Start a new split with the same people in one tap, with undo</li>
+   <li>Pay friends with UPI in one tap, or scan a shop's UPI QR to pay and log it</li>
    <li>Share on WhatsApp or with a link that opens the same split</li>
    <li>Save a project as a file and import it later</li>
    <li>Works on phones, tablets and computers, with ₹ formatting</li>
@@ -679,6 +729,7 @@ footer.site-footer a:hover{text-decoration:underline}
    <details><summary>What is Shared Pot mode?</summary><p>Use Shared Pot when everyone puts money in first, for example ₹500 each, and one person holds the pot and pays for things. PantherSplits then tells you how much the holder should refund if money is left over, or how much everyone should top up if the pot was overspent.</p></details>
    <details><summary>Can I split an expense between only some people?</summary><p>Yes. In both modes you can choose who each expense was for, so an item only a few people shared is divided only among them. Expenses are grouped by who shared them, with the amount each person pays.</p></details>
    <details><summary>Can I start a new split with the same group?</summary><p>Yes. Tap New split and choose Same people, clear expenses. Your group stays, the expenses are cleared, and you can undo it for a few seconds.</p></details>
+   <details><summary>Can I pay my friends with UPI from PantherSplits?</summary><p>Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay to open your UPI app with the amount filled in, then confirm once it goes through. You can also scan a shop's UPI QR code to pay and add the expense in one step.</p></details>
    <details><summary>How do I share the result with my group?</summary><p>Tap WhatsApp to send a full summary of expenses and who pays whom, or tap Copy link to share a link that opens the same split in anyone's browser.</p></details>
   </div>
  </section>
@@ -697,6 +748,10 @@ footer.site-footer a:hover{text-decoration:underline}
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden onclick="if(event.target===this)closeSheet()">
+ <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+</div>
 
 <script>
 const LSKEY="pantherSplitsV11";
@@ -747,6 +802,8 @@ function normalizeData(){
    let c=Number(p.contribution);
    p.contribution=(isFinite(c)&&c>=0)?Math.round(c*100)/100:data.poolDefault;
    p.custom=(typeof p.custom==="boolean")?(p.custom&&p.contribution!==data.poolDefault):(p.contribution!==data.poolDefault);
+   let pay=cleanPayId(p.upi);
+   if(pay)p.upi=pay;else delete p.upi;
  });
  let ids=new Set(data.participants.map(p=>p.id));
  if(!Array.isArray(data.expenses))data.expenses=[];
@@ -839,7 +896,7 @@ function newSplit(keepPeople){
  if(keepPeople&&!data.expenses.length)return toast("Nothing to clear yet — add an expense first");
  snapshot();
  if(keepPeople){data.expenses=[];data.settled=[];}
- else{let m=data.mode,pd=data.poolDefault;data=freshData();data.mode=m;data.poolDefault=pd;data.participants.forEach(p=>p.contribution=pd);}
+ else{let m=data.mode,pd=data.poolDefault;data=freshData();data.mode=m;data.poolDefault=pd;data.participants.forEach(p=>p.contribution=pd);setMe(null);}
  editingExpenseId=null;openBalance=null;potOpen={};
  if(location.hash)history.replaceState(null,"",location.pathname+location.search);
  normalizeData();save();render();
@@ -947,23 +1004,33 @@ function renderParticipants(){
      let isC=Number(p.id)===Number(data.collectorId);
      return `<div class="p-row pot-row ${isC?'is-collector':''} ${p.custom?'is-custom':''}" data-id="${p.id}">
        <button class="star" title="${isC?'Holds the pot':'Mark as pot holder'}" aria-label="${isC?'Holds the pot':'Mark '+esc(displayName(p))+' as pot holder'}" aria-pressed="${isC}" onclick="setCollector(${p.id})">${isC?'★':'☆'}</button>
-       <span class="p-avatar">${avatarLabel(p)}</span>
+       ${avatarHtml(p)}
        <input class="p-input" value="${esc(p.name)}" placeholder="${esc(displayName(p))}" maxlength="${MAX_NAME_LEN}"
          oninput="updateP(${p.id},this.value,this)" onkeydown="handleNameKey(event,${i})" aria-label="Participant name">
        <button class="custom-tag" type="button" title="Custom amount — click to use the everyone amount" onclick="resetContribution(${p.id})">custom ×</button>
        <span class="contrib"><i>₹</i><input class="c-input" type="number" min="0" step="1" value="${Number(p.contribution)||0}" onkeydown="blockBadNumberKeys(event)" oninput="updateContribution(${p.id},this.value,this)" aria-label="Amount ${esc(displayName(p))} puts in"></span>
+       ${upiPillHtml(p)}
        <button class="icon-btn danger-btn" tabindex="-1" onclick="removeParticipant(${p.id})" aria-label="Remove participant" title="Remove">×</button>
      </div>`;
    }).join("");
  }else{
    el.innerHTML=data.participants.map((p,i)=>`
      <div class="p-row" data-id="${p.id}">
-       <span class="p-avatar">${avatarLabel(p)}</span>
+       ${avatarHtml(p)}
        <input class="p-input" value="${esc(p.name)}" placeholder="${esc(displayName(p))}" maxlength="${MAX_NAME_LEN}"
          oninput="updateP(${p.id},this.value,this)" onkeydown="handleNameKey(event,${i})" aria-label="Participant name">
+       ${upiPillHtml(p)}
        <button class="icon-btn danger-btn" tabindex="-1" onclick="removeParticipant(${p.id})" aria-label="Remove participant" title="Remove">×</button>
      </div>`).join("");
  }
+}
+function avatarHtml(p){
+ let me=getMe()===p.id;
+ return `<span class="p-avatar ${me?'me':''}" ${me?'title="You (on this phone)"':''}>${avatarLabel(p)}</span>`;
+}
+function upiPillHtml(p){
+ let label=p.upi?(isVpa(p.upi)?"UPI ✓":"Mobile ✓"):"+ UPI";
+ return `<button type="button" class="upi-pill ${p.upi?'set':''}" onclick="openUpiSheet(${p.id})" title="${p.upi?esc(p.upi):'Add UPI ID or mobile for payments'}" aria-label="${p.upi?'Edit':'Add'} payment details for ${esc(displayName(p))}">${label}</button>`;
 }
 
 /* ---------- chips ---------- */
@@ -1257,14 +1324,22 @@ function settle(bs){
  let pairs=settlementPairs(bs),keys=pairs.map(settleKey);
  data.settled=data.settled.filter(k=>keys.includes(k));   // drop ticks for payments that no longer exist
  let done=keys.filter(k=>data.settled.includes(k)).length,left=pairs.length-done;
+ let me=getMe();
+ lastPairs={};
  document.getElementById("settlement").innerHTML=pairs.length?pairs.map(p=>{
    let k=settleKey(p),isDone=data.settled.includes(k);
+   lastPairs[k]=p;
+   let from=p.from===me?"You":esc(p.fromName),verb=p.from===me?"pay":"pays",to=p.to===me?"you":esc(p.toName);
+   // Pay button: on your own payments, or on every row until we know who you are
+   let showPay=me===null||p.from===me;
    return `<label class="settle-row ${isDone?'done':''}">
      <input type="checkbox" ${isDone?"checked":""} onchange="toggleSettled('${k}',this.checked)" aria-label="Mark as paid: ${esc(p.fromName)} pays ${esc(p.toName)} ₹${fmt(p.amt)}">
-     <span class="settle-flow"><span class="who">${esc(p.fromName)}</span><span class="pays">pays</span><span class="who">${esc(p.toName)}</span></span>
+     <span class="settle-flow"><span class="who">${from}</span><span class="pays">${verb}</span><span class="who">${to}</span></span>
      <span class="settle-amt">₹${fmt(p.amt)}</span>
+     ${showPay?`<button type="button" class="pay-btn" onclick="event.preventDefault();paySettlement('${k}')">Pay</button>`:""}
    </label>`;
  }).join(""):(data.expenses.length?'<div class="empty">Everyone is settled up 🐾</div>':'<div class="empty">Add an expense to see who pays whom.</div>');
+ renderMeLine(pairs.length>0);
  document.getElementById("settleSummary").textContent=pairs.length?(left?`${done} of ${pairs.length} paid`:"All payments done 🎉"):"";
  let bar=document.getElementById("mobileBar");
  bar.hidden=!data.expenses.length;
@@ -1279,7 +1354,7 @@ function toggleSettled(k,on){
 /* ---------- share / export ---------- */
 function encodeSharedData(){
  let payload={v:3,mode:data.mode,collectorId:data.collectorId,poolDefault:data.poolDefault,settled:data.settled,
-  participants:data.participants.map(p=>({id:p.id,name:p.name,contribution:Number(p.contribution)||0,custom:!!p.custom})),
+  participants:data.participants.map(p=>({id:p.id,name:p.name,contribution:Number(p.contribution)||0,custom:!!p.custom,upi:p.upi||undefined})),
   expenses:data.expenses.map(e=>({id:e.id,desc:e.desc,amount:Number(e.amount)||0,paidBy:Number(e.paidBy),sharedBy:(e.sharedBy||[]).map(Number)}))};
  let bytes=new TextEncoder().encode(JSON.stringify(payload)),
      key=new TextEncoder().encode("PantherSplits-v2"),
@@ -1311,7 +1386,7 @@ function decodeSharedData(encoded){
    poolDefault:(v3&&isFinite(Number(payload.poolDefault)))?Number(payload.poolDefault):500,
    collectorId:v3?Number(payload.collectorId):null,
    settled:Array.isArray(payload.settled)?payload.settled:[],
-   participants:payload.participants.map(p=>({id:Number(p.id),name:p.name,contribution:v3?(Number(p.contribution)||0):500,custom:p.custom})),
+   participants:payload.participants.map(p=>({id:Number(p.id),name:p.name,contribution:v3?(Number(p.contribution)||0):500,custom:p.custom,upi:p.upi})),
    expenses:payload.expenses.map(e=>({id:Number(e.id),desc:e.desc,amount:Number(e.amount),paidBy:Number(e.paidBy),
      sharedBy:(v3&&Array.isArray(e.sharedBy))?e.sharedBy.map(Number).filter(x=>ids.has(x)):[...ids]}))
  };
@@ -1342,7 +1417,10 @@ function getSettlementText(){
  });
  lines.push("","💸 Settlement","");
  let pairs=settlementPairs(r.balances);
- if(pairs.length)pairs.forEach(p=>lines.push(`${p.fromName} pays ${p.toName}: ₹${fmt(p.amt)}${data.settled.includes(settleKey(p))?" ✅ paid":""}`));
+ if(pairs.length)pairs.forEach(p=>{
+   let payee=data.participants.find(x=>x.id===p.to),where=payee&&payee.upi?` (${isVpa(payee.upi)?"UPI":"mobile"}: ${payee.upi})`:"";
+   lines.push(`${p.fromName} pays ${p.toName}: ₹${fmt(p.amt)}${where}${data.settled.includes(settleKey(p))?" ✅ paid":""}`);
+ });
  else lines.push("Everyone is settled up 🎉");
  lines.push("","Split your own bills free at PantherSplits:",getWebsiteUrl());
  return lines.join("\n");
@@ -1411,11 +1489,11 @@ function importProject(event){
     poolDefault:isFinite(Number(imported.poolDefault))?Number(imported.poolDefault):500,
     collectorId:imported.collectorId!==undefined?Number(imported.collectorId):null,
     settled:Array.isArray(imported.settled)?imported.settled:[],
-    participants:imported.participants.map(p=>({id:Number(p.id),name:p.name,contribution:isFinite(Number(p.contribution))?Number(p.contribution):500,custom:p.custom})),
+    participants:imported.participants.map(p=>({id:Number(p.id),name:p.name,contribution:isFinite(Number(p.contribution))?Number(p.contribution):500,custom:p.custom,upi:p.upi})),
     expenses:imported.expenses.map(e=>({id:Number(e.id),desc:e.desc,amount:Number(e.amount),paidBy:Number(e.paidBy),
       sharedBy:Array.isArray(e.sharedBy)?e.sharedBy.map(Number).filter(x=>ids.has(x)):[...ids]}))
    };
-   editingExpenseId=null;openBalance=null;potOpen={};
+   editingExpenseId=null;openBalance=null;potOpen={};setMe(null);
    normalizeData();save();render();
    toast("Project imported",true);
   }catch(err){toast("Couldn't import: "+err.message);}
@@ -1459,6 +1537,385 @@ function render(){
  renderExpenses();
  calculate();
 }
+
+/* =====================================================================
+   V12: who you are, UPI IDs, Pay buttons, Scan & pay
+   ===================================================================== */
+const ME_KEY="pantherSplitsMe";          // which participant uses THIS device (never shared)
+const VPA_RE=/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$/;
+const JSQR_URL="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js";
+const QRGEN_URL="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
+const UA=navigator.userAgent||"";
+const IS_ANDROID=/Android/i.test(UA);
+const IS_IOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let lastPairs={},pendingPay=null,whoThen=null,sheetOnClose=null;
+let upiSheetPid=null,upiAfterSave=null,upiSuggestName="";
+let scanStream=null,scanTimer=null,scanBusy=false,scanDecode=null,scanHandlers=null;
+let scanInfo=null,spPaidBy=null,spShare=[];
+
+function pFind(id){return data.participants.find(x=>x.id===Number(id))}
+function isVpa(s){return VPA_RE.test(s||"")}
+function normMobile(s){
+ let d=String(s||"").replace(/[\s\-()]/g,"").replace(/^(\+?91|0)(?=[6-9]\d{9}$)/,"");
+ return /^[6-9]\d{9}$/.test(d)?d:null;
+}
+/* A payment ID is either a UPI ID (name@bank) or a 10-digit Indian mobile number. */
+function cleanPayId(v){
+ if(typeof v!=="string")return null;
+ let s=v.trim();
+ return isVpa(s)?s:normMobile(s);
+}
+
+/* ---------- who are you (per device) ---------- */
+function getMe(){
+ let id=null;try{id=JSON.parse(localStorage.getItem(ME_KEY)||"null")}catch(e){}
+ return data.participants.some(p=>p.id===id)?id:null;
+}
+function setMe(id){try{if(id===null)localStorage.removeItem(ME_KEY);else localStorage.setItem(ME_KEY,JSON.stringify(id))}catch(e){}}
+function renderMeLine(show){
+ let el=document.getElementById("meLine"),me=getMe();
+ if(!show||data.participants.length<2){el.innerHTML="";return}
+ el.innerHTML=me!==null
+   ?`You're <strong>${esc(pName(me))}</strong> on this phone · <button type="button" class="link-btn" onclick="askWhoAmI()">change</button>`
+   :`<button type="button" class="link-btn" onclick="askWhoAmI()">Tell us who you are</button> to see just your payments`;
+}
+function askWhoAmI(then){
+ let me=getMe();
+ openSheet(`<h3 id="sheetTitle">Which one are you?</h3>
+  <p>So PantherSplits knows who's paying from this phone. It's saved on this device only.</p>
+  <div class="who-list">${data.participants.map(p=>`<button type="button" class="chip ${p.id===me?'on':''}" onclick="pickMe(${p.id})"><span class="dot">${avatarLabel(p)}</span>${esc(displayName(p))}</button>`).join("")}</div>
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm" onclick="closeSheet()">Cancel</button></div>`);
+ whoThen=then||null;
+}
+function pickMe(id){
+ setMe(id);
+ let t=whoThen;whoThen=null;
+ closeSheet();render();
+ if(t)t(id);else toast(`Got it — you're ${pName(id)} on this phone`);
+}
+
+/* ---------- sheet (dialog) ---------- */
+function openSheet(html,onClose){
+ stopScanner();
+ whoThen=null;sheetOnClose=onClose||null;
+ let s=document.getElementById("sheet");s.innerHTML=html;
+ document.getElementById("sheetBackdrop").hidden=false;
+ let f=s.querySelector("[autofocus]")||s.querySelector("input:not([type=file]),button");
+ if(f)setTimeout(()=>f.focus(),30);
+}
+function closeSheet(){
+ stopScanner();
+ document.getElementById("sheetBackdrop").hidden=true;
+ document.getElementById("sheet").innerHTML="";
+ let cb=sheetOnClose;sheetOnClose=null;if(cb)cb();
+}
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!document.getElementById("sheetBackdrop").hidden)closeSheet()});
+async function copyText(text,label){
+ let ok=false;
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);ok=true}}catch(e){}
+ if(!ok){let t=document.createElement("textarea");t.value=text;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{ok=document.execCommand("copy")}catch(e){}t.remove()}
+ toast(ok?`${label} copied`:`Couldn't copy — ${text}`);
+}
+
+/* ---------- UPI ID / mobile per person: type it or scan it ---------- */
+function openUpiSheet(pid,afterSave,prefill){
+ let p=pFind(pid);if(!p)return;
+ let n=esc(displayName(p));
+ openSheet(`<h3 id="sheetTitle">${n}'s UPI ID</h3>
+  <p>Used by the <strong>Pay</strong> button in Settle up. Type it in, or scan ${n}'s UPI QR code.</p>
+  <label class="lbl" for="upiInput">UPI ID or mobile number</label>
+  <span class="field"><input id="upiInput" value="${esc(prefill||p.upi||"")}" placeholder="name@okaxis or 98765 43210" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')saveUpi()" oninput="document.getElementById('upiErr').hidden=true" autofocus></span>
+  <p class="sheet-err" id="upiErr" hidden></p>
+  <button type="button" class="btn btn-outline mt10" style="width:100%" onclick="scanForUpi()">Scan ${n}'s UPI QR instead</button>
+  <p class="small mt10">Saved with this split and included in share links, so add it only if ${n} is happy to share it with the group. A mobile number works too, but then you'll pay using “Pay phone number” in your UPI app.</p>
+  <div class="sheet-actions">${p.upi?'<button type="button" class="btn btn-sm grow" style="background:var(--danger-bg);color:var(--danger-ink)" onclick="saveUpi(true)">Remove</button>':''}<button type="button" class="btn btn-outline btn-sm" onclick="closeSheet()">Cancel</button><button type="button" class="btn btn-primary btn-sm" onclick="saveUpi()">Save</button></div>`);
+ upiSheetPid=pid;upiAfterSave=afterSave||null;
+}
+function saveUpi(remove){
+ let p=pFind(upiSheetPid);if(!p)return closeSheet();
+ if(remove){delete p.upi;upiAfterSave=null;save();closeSheet();render();return toast(`Removed ${displayName(p)}'s payment details`)}
+ let raw=document.getElementById("upiInput").value,v=cleanPayId(raw);
+ if(!v){
+   let e=document.getElementById("upiErr");
+   e.textContent=raw.trim()?"That doesn't look like a UPI ID (name@bank) or a 10-digit mobile number.":"Enter a UPI ID or a mobile number.";
+   e.hidden=false;return;
+ }
+ p.upi=v;
+ if(!p.name.trim()&&upiSuggestName)p.name=upiSuggestName.slice(0,MAX_NAME_LEN);  // name from their QR
+ upiSuggestName="";
+ let after=upiAfterSave;upiAfterSave=null;
+ save();closeSheet();render();
+ toast(`Saved ${displayName(p)}'s ${isVpa(v)?"UPI ID":"mobile number"}`);
+ if(after)after();
+}
+function scanForUpi(){
+ let pid=upiSheetPid,after=upiAfterSave,p=pFind(pid);if(!p)return;
+ openScanner(`Scan ${displayName(p)}'s UPI QR`,`Ask ${displayName(p)} to open their UPI app and show their QR code (usually under Profile).`,
+   info=>{upiSuggestName=info.pn||"";openUpiSheet(pid,after,info.pa);toast("UPI ID read from the QR — check it and tap Save")},
+   ()=>openUpiSheet(pid,after));
+}
+
+/* ---------- QR scanner ---------- */
+const scriptLoads={};
+function loadScript(src){
+ return scriptLoads[src]=scriptLoads[src]||new Promise((res,rej)=>{
+   let s=document.createElement("script");s.src=src;s.async=true;s.onload=res;
+   s.onerror=()=>{delete scriptLoads[src];s.remove();rej(new Error("load failed"))};
+   document.head.appendChild(s);
+ });
+}
+/* Uses the phone's built-in QR reader where available (Android Chrome), else a small library. */
+async function getQrDecoder(){
+ if("BarcodeDetector" in window){
+   try{
+     let f=await BarcodeDetector.getSupportedFormats();
+     if(f.includes("qr_code")){let bd=new BarcodeDetector({formats:["qr_code"]});return async src=>{let r=await bd.detect(src);return r.length?r[0].rawValue:null}}
+   }catch(e){}
+ }
+ await loadScript(JSQR_URL);
+ let cv=document.createElement("canvas"),ctx=cv.getContext("2d",{willReadFrequently:true});
+ return async src=>{
+   let w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height;
+   if(!w||!h)return null;
+   let sc=Math.min(1,900/Math.max(w,h));cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);
+   ctx.drawImage(src,0,0,cv.width,cv.height);
+   let img=ctx.getImageData(0,0,cv.width,cv.height),r=window.jsQR(img.data,cv.width,cv.height,{inversionAttempts:"attemptBoth"});
+   return r?r.data:null;
+ };
+}
+/* Reads a UPI QR (upi://pay?pa=…&pn=…&am=…). Returns null for anything else. */
+function parseUpiQr(txt){
+ let m=String(txt||"").trim().match(/^upi:\/\/pay\?(.*)$/i);if(!m)return null;
+ let raw={};
+ for(let [k,v] of new URLSearchParams(m[1]))raw[k.toLowerCase()]=v;
+ let pa=(raw.pa||"").trim();if(!isVpa(pa))return null;
+ raw.pa=pa;
+ let am=(raw.am!==undefined&&raw.am!=="")?Number(raw.am):null;
+ return {pa,pn:(raw.pn||"").trim(),am:(am&&am>0&&isFinite(am))?Math.round(am*100)/100:null,params:raw};
+}
+function openScanner(title,hint,onUpi,onBack){
+ openSheet(`<h3 id="sheetTitle">${esc(title)}</h3>
+  <p>${esc(hint)}</p>
+  <div class="scan-view" id="scanView"><video id="scanVideo" playsinline muted></video><div class="scan-frame"></div></div>
+  <p class="sheet-err" id="scanErr" hidden></p>
+  <label class="btn btn-outline" style="width:100%;margin-top:8px">Choose a photo or screenshot of the QR<input type="file" accept="image/*" hidden onchange="scanFromFile(this)"></label>
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm" onclick="scanBack()">Back</button></div>`);
+ scanHandlers={onUpi,onBack};
+ startCamera();
+}
+function showScanErr(msg){let e=document.getElementById("scanErr");if(e){e.textContent=msg;e.hidden=false}}
+function hideScanView(){let v=document.getElementById("scanView");if(v)v.hidden=true}
+async function startCamera(){
+ try{scanDecode=scanDecode||await getQrDecoder()}
+ catch(e){hideScanView();showScanErr("The QR reader needs internet the first time. You can type the UPI ID instead.");return}
+ if(!document.getElementById("scanVideo"))return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){hideScanView();showScanErr("No camera here — choose a photo or screenshot of the QR instead.");return}
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false})}
+ catch(e){hideScanView();showScanErr("Camera blocked or unavailable. Allow camera access, or choose a photo of the QR.");return}
+ let v=document.getElementById("scanVideo");
+ if(!v){stream.getTracks().forEach(t=>t.stop());return}   // sheet closed while waiting for permission
+ scanStream=stream;v.srcObject=stream;await v.play().catch(()=>{});
+ scanTimer=setInterval(async()=>{
+   if(scanBusy||!v.videoWidth)return;
+   scanBusy=true;
+   try{let txt=await scanDecode(v);if(txt)handleScanText(txt)}catch(e){}finally{scanBusy=false}
+ },250);
+}
+function stopScanner(){
+ clearInterval(scanTimer);scanTimer=null;
+ if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
+}
+async function scanFromFile(inp){
+ let f=inp.files[0];if(!f)return;
+ try{
+   scanDecode=scanDecode||await getQrDecoder();
+   let img=new Image();img.src=URL.createObjectURL(f);await img.decode();
+   let txt=await scanDecode(img);URL.revokeObjectURL(img.src);
+   if(txt)handleScanText(txt);else showScanErr("Couldn't find a QR code in that picture.");
+ }catch(e){showScanErr("Couldn't read that picture.")}
+ inp.value="";
+}
+function handleScanText(txt){
+ let info=parseUpiQr(txt);
+ if(!info){showScanErr("That's not a UPI payment QR code.");return}
+ stopScanner();
+ let h=scanHandlers;scanHandlers=null;
+ if(h&&h.onUpi)h.onUpi(info);
+}
+function scanBack(){let h=scanHandlers;scanHandlers=null;stopScanner();if(h&&h.onBack)h.onBack();else closeSheet()}
+
+/* ---------- paying: open the UPI app, then ask if it went through ---------- */
+function upiQuery(params){
+ return Object.entries(params).filter(([k,v])=>v!==undefined&&v!==null&&v!=="")
+   .map(([k,v])=>k+"="+encodeURIComponent(String(v)).replace(/%40/g,"@")).join("&");
+}
+function copyRowsHtml(){
+ return (pendingPay&&pendingPay.copy||[]).map(([l,v],i)=>`<div class="copy-row"><span>${esc(l)}: <b>${esc(v)}</b></span><button type="button" class="link-btn" onclick="copyPending(${i})">Copy</button></div>`).join("");
+}
+function copyPending(i){let r=pendingPay&&pendingPay.copy[i];if(r)copyText(r[1],r[0])}
+/* params: pa, pn, am (+ any original QR params). pend: question, sub, onPaid */
+function startPayment(params,pend){
+ let amt=Number(params.am).toFixed(2);
+ let q=upiQuery({...params,am:amt,cu:"INR"});
+ // close any open sheet first, without its close handler wiping the payment we're about to start
+ if(!document.getElementById("sheetBackdrop").hidden){sheetOnClose=null;closeSheet()}
+ pendingPay={...pend,copy:[["UPI ID",params.pa],["Amount",amt]],urls:[],asked:false};
+ if(IS_ANDROID){launchUpi("upi://pay?"+q);return}
+ if(IS_IOS){
+   // iPhone UPI apps don't reliably answer the generic link, so offer each app directly
+   pendingPay.urls=["gpay://upi/pay?"+q,"phonepe://pay?"+q,"paytmmp://pay?"+q,"upi://pay?"+q];
+   openSheet(`<h3 id="sheetTitle">Pay ₹${fmt(amt)} with</h3>
+    <div class="app-choices">
+     <button type="button" class="btn btn-outline" onclick="launchUpiIdx(0)">Google Pay</button>
+     <button type="button" class="btn btn-outline" onclick="launchUpiIdx(1)">PhonePe</button>
+     <button type="button" class="btn btn-outline" onclick="launchUpiIdx(2)">Paytm</button>
+     <button type="button" class="btn btn-outline" onclick="launchUpiIdx(3)">Other UPI app</button>
+    </div>
+    <p class="small">Or pay manually in any UPI app:</p>${copyRowsHtml()}
+    <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Cancel</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">I've paid</button></div>`);
+   return;
+ }
+ showPayQr("upi://pay?"+q,amt);   // computer: show a QR to scan with the phone
+}
+function launchUpiIdx(i){let u=pendingPay&&pendingPay.urls[i];if(u){closeSheet();launchUpi(u)}}
+function launchUpi(url){
+ if(!pendingPay)return;
+ pendingPay.left=false;
+ let a=document.createElement("a");a.href=url;a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
+ clearTimeout(pendingPay.timer);
+ // If the page never went to the background, the UPI app may not have opened — ask anyway, with manual details
+ pendingPay.timer=setTimeout(()=>{if(pendingPay&&!pendingPay.left&&document.visibilityState==="visible")askPaid()},3000);
+}
+document.addEventListener("visibilitychange",()=>{
+ if(!pendingPay)return;
+ if(document.visibilityState==="hidden")pendingPay.left=true;
+ else if(pendingPay.left){clearTimeout(pendingPay.timer);setTimeout(askPaid,350)}
+});
+function askPaid(){
+ if(!pendingPay||pendingPay.asked)return;
+ pendingPay.asked=true;
+ openSheet(`<h3 id="sheetTitle">${esc(pendingPay.question)}</h3>
+  <p>${esc(pendingPay.sub||"Only tap Yes if your UPI app showed the payment as successful.")}</p>
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not yet</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">Yes, it went through</button></div>
+  <details class="small mt10"><summary>UPI app didn't open?</summary><p class="small mt10">Pay manually in any UPI app with these details, then tap Yes.</p>${copyRowsHtml()}</details>`,
+  ()=>{pendingPay=null});
+}
+function payDone(){let p=pendingPay;pendingPay=null;closeSheet();if(p&&p.onPaid)p.onPaid()}
+function payNotDone(){pendingPay=null;closeSheet()}
+async function showPayQr(url,amt){
+ pendingPay.asked=true;
+ openSheet(`<h3 id="sheetTitle">Scan to pay ₹${fmt(amt)}</h3>
+  <p>Open any UPI app on your phone and scan this code. It fills in the payee and amount.</p>
+  <div class="qr-box" id="payQr"><span class="small">Making QR code…</span></div>
+  ${copyRowsHtml()}
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not yet</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">I've paid</button></div>`,
+  ()=>{pendingPay=null});
+ try{
+   await loadScript(QRGEN_URL);
+   let qr=qrcode(0,"M");qr.addData(url);qr.make();
+   let box=document.getElementById("payQr");
+   if(box)box.innerHTML=`<img alt="UPI payment QR code for ₹${fmt(amt)}" src="${qr.createDataURL(6,2)}">`;
+ }catch(e){let box=document.getElementById("payQr");if(box)box.innerHTML='<span class="small">The QR code needs internet — use the details below in your UPI app.</span>'}
+}
+function markSettled(k){
+ if(!data.settled.includes(k))data.settled.push(k);
+ save();calculate();toast("Marked as paid ✓");
+}
+
+/* ---------- Pay buttons in Settle up ---------- */
+function paySettlement(k){
+ let p=lastPairs[k];if(!p)return;
+ if(getMe()===null)return askWhoAmI(()=>paySettlement(k));
+ let payee=pFind(p.to),name=displayName(payee),amt=Number(p.amt).toFixed(2);
+ if(!payee.upi){
+   pendingPay={question:"",copy:[["Amount",amt]],onPaid:()=>markSettled(k),asked:true};
+   return openSheet(`<h3 id="sheetTitle">${esc(name)} hasn't added a UPI ID</h3>
+    <p>Add ${esc(name)}'s UPI ID or mobile number once, and the Pay button will fill everything in for you.</p>
+    <button type="button" class="btn btn-primary" style="width:100%" onclick="openUpiSheet(${p.to},()=>paySettlement('${k}'))">Add ${esc(name)}'s UPI ID</button>
+    <p class="small mt10">Already paid another way?</p>${copyRowsHtml()}
+    <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Close</button><button type="button" class="btn btn-outline btn-sm" onclick="payDone()">Mark as paid</button></div>`,
+    ()=>{pendingPay=null});
+ }
+ if(!isVpa(payee.upi)){
+   // mobile number: pay it inside the UPI app, which shows the receiver's verified name
+   pendingPay={question:`Did you pay ${name} ₹${fmt(amt)}?`,copy:[["Mobile",payee.upi],["Amount",amt]],onPaid:()=>markSettled(k),asked:true};
+   return openSheet(`<h3 id="sheetTitle">Pay ${esc(name)} ₹${fmt(amt)}</h3>
+    <p>${esc(name)} saved a mobile number, not a UPI ID. Open your UPI app, choose <strong>Pay phone number</strong>, and check the name it shows before paying.</p>
+    ${copyRowsHtml()}
+    <p class="small"><button type="button" class="link-btn" onclick="openUpiSheet(${p.to},()=>paySettlement('${k}'))">Add a UPI ID instead</button> for one-tap payments next time.</p>
+    <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not yet</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">I've paid</button></div>`,
+    ()=>{pendingPay=null});
+ }
+ startPayment({pa:payee.upi,pn:name,am:amt,tn:"PantherSplits settle-up"},
+   {question:`Did your ₹${fmt(amt)} payment to ${name} go through?`,onPaid:()=>markSettled(k)});
+}
+
+/* ---------- Scan & pay ---------- */
+function startScanPay(){
+ if(data.mode==="split"&&getMe()===null)return askWhoAmI(()=>startScanPay());
+ openScanner("Scan & pay","Point your camera at the shop's UPI QR code.",info=>openScanPayForm(info),()=>closeSheet());
+}
+function openScanPayForm(info){
+ scanInfo=info;
+ let desc=document.getElementById("desc").value.trim()||info.pn||"";
+ let typed=Number(document.getElementById("amount").value);
+ let amt=info.am||(typed>0?typed:"");
+ spPaidBy=getMe()??newPaidBy;
+ spShare=[...newShareSel];
+ openSheet(`<h3 id="sheetTitle">Pay ${esc(info.pn||info.pa)}</h3>
+  <div class="payee-box"><strong>${esc(info.pn||"UPI payee")}</strong><span>${esc(info.pa)}</span></div>
+  <label class="lbl" for="spDesc">What was it for?</label>
+  <span class="field"><input id="spDesc" maxlength="60" value="${esc(desc)}" placeholder="Dinner, cab, tickets…" oninput="spError('')"></span>
+  <label class="lbl" for="spAmt">Amount ₹</label>
+  <span class="field"><input id="spAmt" type="number" min="0.01" max="10000000" step="0.01" value="${amt}" ${info.am?"readonly":""} onkeydown="blockBadNumberKeys(event)" oninput="spError('')" ${info.am?"":"autofocus"}></span>
+  ${info.am?'<p class="small" style="margin-top:6px">Amount set by the QR code.</p>':""}
+  ${data.mode==="split"?'<label class="lbl">Paid by</label><div class="chips payer" id="spPayer"></div>':""}
+  <label class="lbl">${data.mode==="pool"?"For whom":"Split among"}</label><div class="chips" id="spShare"></div>
+  <p class="sheet-err" id="spErr" hidden></p>
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="scanPayAddOnly()">Add without paying</button><button type="button" class="btn btn-outline btn-sm" onclick="closeSheet()">Cancel</button><button type="button" class="btn btn-primary btn-sm" onclick="scanPayGo()">Pay with UPI</button></div>`);
+ renderSpChips();
+}
+function renderSpChips(){
+ let pay=document.getElementById("spPayer");
+ if(pay)pay.innerHTML=data.participants.map(p=>chipHtml(p,p.id===spPaidBy,"spPickPayer")).join("");
+ let sh=document.getElementById("spShare");
+ if(sh)sh.innerHTML=data.participants.map(p=>chipHtml(p,spShare.includes(p.id),"spToggleShare")).join("");
+}
+function spPickPayer(id){spPaidBy=id;renderSpChips()}
+function spToggleShare(id){
+ spShare=spShare.includes(id)?spShare.filter(x=>x!==id):[...spShare,id];
+ if(!spShare.length)spShare=[id];
+ renderSpChips();
+}
+function spError(msg){let e=document.getElementById("spErr");if(e){e.textContent=msg;e.hidden=!msg}}
+function readScanForm(){
+ let desc=document.getElementById("spDesc").value.trim().slice(0,MAX_DESC_LEN);
+ if(!desc){spError("Add a short description, e.g. Dinner.");return null}
+ let chk=validateAmount(document.getElementById("spAmt").value);
+ if(!chk.ok){spError(chk.error);return null}
+ return {desc,amount:chk.amount,
+   paidBy:data.mode==="pool"?(data.collectorId||data.participants[0].id):(spPaidBy||data.participants[0].id),
+   sharedBy:spShare.length?[...spShare]:allIds()};
+}
+function commitScanExpense(d){
+ snapshot();
+ data.expenses.push({id:uid(),...d});
+ if(data.mode==="split")data.lastPayer=d.paidBy;
+ document.getElementById("desc").value="";
+ let a=document.getElementById("amount");a.value="";a.dataset.prevValid="";
+ newShareSel=allIds();
+ save();render();
+ toast(`Added “${d.desc}” — ₹${fmt(d.amount)}`,true);
+}
+function scanPayGo(){
+ let d=readScanForm();if(!d)return;
+ let params={...scanInfo.params,am:d.amount};
+ if(!params.tn)params.tn=d.desc.slice(0,40);
+ startPayment(params,{question:`Did your ₹${fmt(d.amount)} payment to ${scanInfo.pn||scanInfo.pa} go through?`,
+   sub:`If yes, “${d.desc}” is added to your split.`,onPaid:()=>commitScanExpense(d)});
+}
+function scanPayAddOnly(){let d=readScanForm();if(!d)return;closeSheet();commitScanExpense(d)}
 
 normalizeData();
 if(!loadSharedProject()){
