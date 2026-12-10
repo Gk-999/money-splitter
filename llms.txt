@@ -15,7 +15,7 @@ Site: https://panthersplits.com/
 - Tapping a person's balance shows the item-by-item breakdown of their share.
 - Settlement reads as plain sentences ("Dhuri pays Gk ₹350") and each payment can be ticked as paid.
 - "New split" can keep the same people and clear expenses, with undo — useful for flatmates and regular groups.
-- UPI payments: save each person's UPI ID (typed, or scanned from their UPI QR). In Settle up, Pay copies the payee's UPI ID and opens the payer's UPI app (UPI apps decline payment links to personal UPI IDs, so the payment is started inside the app), then asks whether it went through. Scan & pay reads a shop's UPI QR, pays it, and adds the expense. PantherSplits never handles money, PINs or bank details.
+- UPI payments: save each person's UPI ID (typed, or scanned from their UPI QR). In Settle up, Pay copies the payee's UPI ID for the payer to paste in their own UPI app (UPI apps decline payment links to personal UPI IDs, so the payment is started inside the app), or saves a payment QR to scan from the gallery, then asks whether it went through. Scan & pay reads a shop's UPI QR, pays it, and adds the expense. PantherSplits never handles money, PINs or bank details.
 - WhatsApp summary, copyable share link, and save/import as a JSON file.
 
 ## Worked examples

@@ -83,7 +83,7 @@
     {"@type":"Question","name":"What is Shared Pot mode?","acceptedAnswer":{"@type":"Answer","text":"Use Shared Pot when everyone puts money in first, for example ₹500 each, and one person holds the pot and pays for things. PantherSplits then tells you how much the holder should refund if money is left over, or how much everyone should top up if the pot was overspent."}},
     {"@type":"Question","name":"Can I split an expense between only some people?","acceptedAnswer":{"@type":"Answer","text":"Yes. In both modes you can choose who each expense was for, so an item only a few people shared is divided only among them. Expenses are grouped by who shared them, with the amount each person pays."}},
     {"@type":"Question","name":"Can I start a new split with the same group?","acceptedAnswer":{"@type":"Answer","text":"Yes. Tap New split and choose Same people, clear expenses. Your group stays, the expenses are cleared, and you can undo it for a few seconds."}},
-    {"@type":"Question","name":"Can I pay my friends with UPI from PantherSplits?","acceptedAnswer":{"@type":"Answer","text":"Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay and pick your UPI app: PantherSplits copies their UPI ID and opens the app, so you just paste it and enter the amount shown, then confirm once it goes through. You can also scan a shop's UPI QR code to pay and add the expense in one step."}},
+    {"@type":"Question","name":"Can I pay my friends with UPI from PantherSplits?","acceptedAnswer":{"@type":"Answer","text":"Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay: PantherSplits copies their UPI ID, you paste it in your UPI app and enter the amount shown, then confirm once it goes through. You can also scan a shop's UPI QR code to pay and add the expense in one step."}},
     {"@type":"Question","name":"How do I share the result with my group?","acceptedAnswer":{"@type":"Answer","text":"Tap WhatsApp to send a full summary of expenses and who pays whom, or tap Copy link to share a link that opens the same split in anyone's browser."}}
    ]
   }
@@ -428,6 +428,8 @@ body[data-mode="pool"] .p-grid{grid-template-columns:repeat(auto-fill,minmax(330
 .copy-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13.5px}
 .copy-row b{font-variant-numeric:tabular-nums;word-break:break-all}
 .app-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.pay-steps{margin:2px 0 12px;padding-left:20px;font-size:13.5px;color:#3d443b;line-height:1.5}
+.pay-steps li{margin-bottom:3px}
 .sheet .field input[readonly]{background:var(--cream);color:var(--muted)}
 
 /* ---------- toast ---------- */
@@ -729,7 +731,7 @@ footer.site-footer a:hover{text-decoration:underline}
    <details><summary>What is Shared Pot mode?</summary><p>Use Shared Pot when everyone puts money in first, for example ₹500 each, and one person holds the pot and pays for things. PantherSplits then tells you how much the holder should refund if money is left over, or how much everyone should top up if the pot was overspent.</p></details>
    <details><summary>Can I split an expense between only some people?</summary><p>Yes. In both modes you can choose who each expense was for, so an item only a few people shared is divided only among them. Expenses are grouped by who shared them, with the amount each person pays.</p></details>
    <details><summary>Can I start a new split with the same group?</summary><p>Yes. Tap New split and choose Same people, clear expenses. Your group stays, the expenses are cleared, and you can undo it for a few seconds.</p></details>
-   <details><summary>Can I pay my friends with UPI from PantherSplits?</summary><p>Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay and pick your UPI app: PantherSplits copies their UPI ID and opens the app, so you just paste it and enter the amount shown, then confirm once it goes through. You can also scan a shop's UPI QR code to pay and add the expense in one step.</p></details>
+   <details><summary>Can I pay my friends with UPI from PantherSplits?</summary><p>Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay: PantherSplits copies their UPI ID, you paste it in your UPI app and enter the amount shown, then confirm once it goes through. You can also scan a shop's UPI QR code to pay and add the expense in one step.</p></details>
    <details><summary>How do I share the result with my group?</summary><p>Tap WhatsApp to send a full summary of expenses and who pays whom, or tap Copy link to share a link that opens the same split in anyone's browser.</p></details>
   </div>
  </section>
@@ -1798,6 +1800,7 @@ function askPaid(){
  openSheet(`<h3 id="sheetTitle">${esc(pendingPay.question)}</h3>
   <p>${esc(pendingPay.sub||"Only tap Yes if your UPI app showed the payment as successful.")}</p>
   <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not yet</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">Yes, it went through</button></div>
+  ${pendingPay.fallback?`<p class="small mt10"><button type="button" class="link-btn" onclick="payAnotherWay()">Declined, or nothing filled in? Pay another way</button></p>`:""}
   <details class="small mt10"><summary>UPI app didn't open?</summary><p class="small mt10">Pay manually in any UPI app with these details, then tap Yes.</p>${copyRowsHtml()}</details>`,
   ()=>{pendingPay=null});
 }
@@ -1823,17 +1826,13 @@ function markSettled(k){
  save();calculate();toast("Marked as paid ✓");
 }
 
-/* ---------- Paying a personal UPI ID: copy it and open the UPI app ----------
+/* ---------- Paying a personal UPI ID: copy it, pay inside the UPI app ----------
    UPI apps decline payment links ("intents") from other apps/sites when the receiver
    is a personal UPI ID (PhonePe: "declined for security reasons"; Google Pay shows a
-   misleading "bank limit" error). Payments a user starts inside their UPI app are fine,
-   so we copy the UPI ID / number and open their app for them. */
-const UPI_APPS=[
- ["Google Pay","com.google.android.apps.nbu.paisa.user","gpay://"],
- ["PhonePe","com.phonepe.app","phonepe://"],
- ["Paytm","net.one97.paytm","paytmmp://"],
- ["BHIM","in.org.npci.upiapp","bhim://"]
-];
+   misleading "bank limit" error). Payments a user starts inside their UPI app are fine.
+   A website also can't open a UPI app's home screen: Chrome only lets web pages open
+   app screens marked as web-openable, so such links fall through to the Play Store.
+   So we copy the UPI ID / number, the user switches to their app, and we ask on return. */
 function copySync(text){
  // must run inside the tap, before we leave for the UPI app
  let t=document.createElement("textarea");t.value=text;t.setAttribute("readonly","");t.style.position="fixed";t.style.opacity="0";
@@ -1847,31 +1846,46 @@ function assistedPay(o){
  pendingPay={question:o.question,sub:o.sub,onPaid:o.onPaid,copy:[[o.isMobile?"Mobile":"UPI ID",o.payId],["Amount",amt]],urls:[],asked:true,o};
  // On a computer, a QR scanned inside the phone's UPI app is the smoothest route
  if(!IS_ANDROID&&!IS_IOS&&!o.isMobile){showPayQr("upi://pay?"+o.directQuery,amt);return}
- let phone=IS_ANDROID||IS_IOS;
+ let phone=IS_ANDROID||IS_IOS,option=o.isMobile?"Pay phone number":"Pay UPI ID";
  openSheet(`<h3 id="sheetTitle">Pay ${name} ₹${fmt(amt)}</h3>
-  <p>${phone?`Tap your UPI app — we'll copy ${name}'s ${kind} and open it. Then choose <strong>${o.isMobile?"Pay phone number":"Pay UPI ID"}</strong>, paste, and enter <strong>₹${fmt(amt)}</strong>.`:`In your UPI app, choose <strong>${o.isMobile?"Pay phone number":"Pay UPI ID"}</strong> and use these details.`}</p>
-  ${phone?`<div class="app-choices">${UPI_APPS.map((a,i)=>`<button type="button" class="btn btn-outline" onclick="openUpiAppIdx(${i})">${a[0]}</button>`).join("")}</div>`:""}
+  <ol class="pay-steps">
+   <li>Copy ${name}'s ${kind}.</li>
+   <li>Open your UPI app (Google Pay, PhonePe, Paytm…) and choose <strong>${option}</strong>.</li>
+   <li>Paste it and enter <strong>₹${fmt(amt)}</strong>.</li>
+   ${phone?"<li>Come back here — we'll ask if it went through.</li>":""}
+  </ol>
+  <button type="button" class="btn btn-primary" style="width:100%" onclick="copyAndWait()">Copy ${kind}</button>
+  ${!o.isMobile?`<button type="button" class="btn btn-outline mt10" style="width:100%" onclick="savePayQr()">Or save a payment QR (amount filled in)</button>
+  <p class="small" style="margin-top:6px">Then choose <em>Scan from gallery</em> (or <em>Upload QR</em>) in your UPI app.</p>`:""}
   ${copyRowsHtml()}
   <p class="small">Your UPI app shows the receiver's bank-verified name — check it's ${name} before paying.</p>
-  ${!o.isMobile?`<details class="small"><summary>Other ways to pay</summary>
-    <p class="small mt10"><button type="button" class="link-btn" onclick="savePayQr()">Save a payment QR</button> — then pick <em>Scan from gallery</em> (or <em>Upload QR</em>) in your UPI app. The amount is already in it.</p>
-    ${phone?`<p class="small"><button type="button" class="link-btn" onclick="tryDirectLink()">Try a one-tap payment link</button> — some UPI apps still allow it.</p>`:""}
-  </details>`:""}
+  ${!o.isMobile&&phone?`<p class="small"><button type="button" class="link-btn" onclick="tryDirectLink()">Try a one-tap payment link</button> — some UPI apps still allow it.</p>`:""}
   <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not yet</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">I've paid</button></div>`,
   ()=>{pendingPay=null});
+}
+/* Copy, then wait: when the page goes to the background and comes back, ask if it went through. */
+function copyAndWait(){
+ let p=pendingPay;if(!p)return;
+ copySync(p.copy[0][1]);
+ p.asked=false;p.left=false;
+ toast(`${p.copy[0][0]} copied — now open your UPI app and paste it`);
 }
 function leaveForUpi(url){
  let p=pendingPay;if(!p)return;
  p.asked=false;sheetOnClose=null;closeSheet();pendingPay=p;   // keep the payment; ask when they come back
  launchUpi(url);
 }
-function openUpiAppIdx(i){
- let a=UPI_APPS[i],p=pendingPay;if(!a||!p)return;
- copySync(p.copy[0][1]);
- toast(`${p.copy[0][0]} copied — paste it in ${a[0]}`);
- leaveForUpi(IS_IOS?a[2]:`intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${a[1]};end`);
+function tryDirectLink(){
+ let p=pendingPay;if(!p||!p.o||!p.o.directQuery)return;
+ let o=p.o;p.fallback=()=>assistedPay(o);   // if the app declines it, offer the copy route again
+ leaveForUpi("upi://pay?"+o.directQuery);
 }
-function tryDirectLink(){let p=pendingPay;if(p&&p.o&&p.o.directQuery)leaveForUpi("upi://pay?"+p.o.directQuery)}
+/* After a one-tap link: the app declined it or opened with nothing filled in. */
+function payAnotherWay(){
+ let p=pendingPay;if(!p||!p.fallback)return;
+ sheetOnClose=null;closeSheet();pendingPay=null;
+ p.fallback();
+}
 /* A PNG of the payment QR (payee + amount) to scan from the gallery inside a UPI app. */
 async function savePayQr(){
  let p=pendingPay;if(!p||!p.o||!p.o.directQuery)return;
@@ -1974,12 +1988,18 @@ function scanPayGo(){
  if(!params.tn)params.tn=d.desc.slice(0,40);
  let pend={question:`Did your ₹${fmt(d.amount)} payment to ${scanInfo.pn||scanInfo.pa} go through?`,
    sub:`If yes, “${d.desc}” is added to your split.`,onPaid:()=>commitScanExpense(d)};
- // Shop QRs carry a merchant category code (mc); personal QRs have none or 0000.
  // UPI apps accept payment links to merchants but decline them for personal UPI IDs.
- let mc=String(scanInfo.params.mc||"").trim();
- if(mc&&!/^0+$/.test(mc))return startPayment(params,pend);
- assistedPay({payId:scanInfo.pa,isMobile:false,payeeName:scanInfo.pn||scanInfo.pa,amt:d.amount,
-   directQuery:upiQuery({...params,am:Number(d.amount).toFixed(2),cu:"INR"}),...pend});
+ let assisted={payId:scanInfo.pa,isMobile:false,payeeName:scanInfo.pn||scanInfo.pa,amt:d.amount,
+   directQuery:upiQuery({...params,am:Number(d.amount).toFixed(2),cu:"INR"}),...pend};
+ if(isMerchantQr(scanInfo.params))return startPayment(params,{...pend,fallback:()=>assistedPay(assisted)});
+ assistedPay(assisted);
+}
+/* Shop QRs carry a merchant category code (mc ≠ 0000) and/or merchant fields such as a
+   transaction reference or merchant/terminal ID. Personal QRs have none of these. */
+function isMerchantQr(params){
+ let mc=String(params.mc||"").trim();
+ if(mc&&!/^0+$/.test(mc))return true;
+ return ["tr","tid","mid","msid","mtid"].some(k=>String(params[k]||"").trim()!=="");
 }
 function scanPayAddOnly(){let d=readScanForm();if(!d)return;closeSheet();commitScanExpense(d)}
 
