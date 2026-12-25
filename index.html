@@ -65,7 +65,7 @@
     "Tap anyone's balance to see exactly which items make up their share",
     "Fewest payments needed to settle up, with a tick to mark each payment as paid",
     "Start a new split with the same people in one tap, with undo",
-    "Pay friends with UPI in a couple of taps, or scan a shop's UPI QR code to pay and add the expense",
+    "Pay friends with UPI: copy their UPI ID, open your UPI app, and tick the payment off when you return",
     "Share a full summary on WhatsApp or as a link",
     "Save and import projects as a JSON file",
     "No signup, no account, data stays on your device",
@@ -83,7 +83,7 @@
     {"@type":"Question","name":"What is Shared Pot mode?","acceptedAnswer":{"@type":"Answer","text":"Use Shared Pot when everyone puts money in first, for example ₹500 each, and one person holds the pot and pays for things. PantherSplits then tells you how much the holder should refund if money is left over, or how much everyone should top up if the pot was overspent."}},
     {"@type":"Question","name":"Can I split an expense between only some people?","acceptedAnswer":{"@type":"Answer","text":"Yes. In both modes you can choose who each expense was for, so an item only a few people shared is divided only among them. Expenses are grouped by who shared them, with the amount each person pays."}},
     {"@type":"Question","name":"Can I start a new split with the same group?","acceptedAnswer":{"@type":"Answer","text":"Yes. Tap New split and choose Same people, clear expenses. Your group stays, the expenses are cleared, and you can undo it for a few seconds."}},
-    {"@type":"Question","name":"Can I pay my friends with UPI from PantherSplits?","acceptedAnswer":{"@type":"Answer","text":"Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay: PantherSplits copies their UPI ID, you paste it in your UPI app and enter the amount shown, then confirm once it goes through. You can also scan a shop's UPI QR code to pay and add the expense in one step."}},
+    {"@type":"Question","name":"Can I pay my friends with UPI from PantherSplits?","acceptedAnswer":{"@type":"Answer","text":"Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay: PantherSplits copies their UPI ID, and on Android it can open Google Pay or PhonePe for you. Paste the UPI ID there, enter the amount shown and pay, then come back and confirm it went through. PantherSplits never handles your money or UPI PIN."}},
     {"@type":"Question","name":"How do I share the result with my group?","acceptedAnswer":{"@type":"Answer","text":"Tap WhatsApp to send a full summary of expenses and who pays whom, or tap Copy link to share a link that opens the same split in anyone's browser."}}
    ]
   }
@@ -401,6 +401,7 @@ body[data-mode="pool"] .p-grid{grid-template-columns:repeat(auto-fill,minmax(330
 .pay-btn:hover{background:var(--jungle-700)}
 .settle-row.done .pay-btn{display:none}
 .scan-btn{width:100%;margin-top:8px}
+.btn[hidden]{display:none}
 
 /* ---------- sheet (dialog) ---------- */
 .sheet-backdrop{position:fixed;inset:0;z-index:120;background:rgba(10,15,12,.55);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -609,9 +610,9 @@ footer.site-footer a:hover{text-decoration:underline}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     Add expense
    </button>
-   <button class="btn btn-outline scan-btn" onclick="startScanPay()">
+   <button class="btn btn-outline scan-btn" id="upiPayBtn" onclick="startUpiExpense()" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><path d="M8 12h8"/></svg>
-    Scan &amp; pay with UPI
+    Pay with your UPI app
    </button>
    <div class="list-bar" id="listBar" hidden>
     <span class="list-title" id="listTitle">Expenses</span>
@@ -704,7 +705,7 @@ footer.site-footer a:hover{text-decoration:underline}
    <li>Shared Pot mode with automatic leftover and overspend reconciliation</li>
    <li>Fewest payments to settle up, with a tick to mark each as paid</li>
    <li>Start a new split with the same people in one tap, with undo</li>
-   <li>Pay friends with UPI in a couple of taps, or scan a shop's UPI QR to pay and log it</li>
+   <li>Pay friends with UPI: copy their UPI ID, open your UPI app, and tick it off when you return</li>
    <li>Share on WhatsApp or with a link that opens the same split</li>
    <li>Save a project as a file and import it later</li>
    <li>Works on phones, tablets and computers, with ₹ formatting</li>
@@ -731,7 +732,7 @@ footer.site-footer a:hover{text-decoration:underline}
    <details><summary>What is Shared Pot mode?</summary><p>Use Shared Pot when everyone puts money in first, for example ₹500 each, and one person holds the pot and pays for things. PantherSplits then tells you how much the holder should refund if money is left over, or how much everyone should top up if the pot was overspent.</p></details>
    <details><summary>Can I split an expense between only some people?</summary><p>Yes. In both modes you can choose who each expense was for, so an item only a few people shared is divided only among them. Expenses are grouped by who shared them, with the amount each person pays.</p></details>
    <details><summary>Can I start a new split with the same group?</summary><p>Yes. Tap New split and choose Same people, clear expenses. Your group stays, the expenses are cleared, and you can undo it for a few seconds.</p></details>
-   <details><summary>Can I pay my friends with UPI from PantherSplits?</summary><p>Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay: PantherSplits copies their UPI ID, you paste it in your UPI app and enter the amount shown, then confirm once it goes through. You can also scan a shop's UPI QR code to pay and add the expense in one step.</p></details>
+   <details><summary>Can I pay my friends with UPI from PantherSplits?</summary><p>Yes. Save each person's UPI ID once, by typing it or scanning their UPI QR code. In Settle up, tap Pay: PantherSplits copies their UPI ID, and on Android it can open Google Pay or PhonePe for you. Paste the UPI ID there, enter the amount shown and pay, then come back and confirm it went through. PantherSplits never handles your money or UPI PIN.</p></details>
    <details><summary>How do I share the result with my group?</summary><p>Tap WhatsApp to send a full summary of expenses and who pays whom, or tap Copy link to share a link that opens the same split in anyone's browser.</p></details>
   </div>
  </section>
@@ -1541,7 +1542,7 @@ function render(){
 }
 
 /* =====================================================================
-   V12: who you are, UPI IDs, Pay buttons, Scan & pay
+   V12: who you are, UPI IDs, Pay buttons, open-UPI-app flow
    ===================================================================== */
 const ME_KEY="pantherSplitsMe";          // which participant uses THIS device (never shared)
 const VPA_RE=/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$/;
@@ -1553,7 +1554,6 @@ const IS_IOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==="MacIntel"&&nav
 let lastPairs={},pendingPay=null,whoThen=null,sheetOnClose=null;
 let upiSheetPid=null,upiAfterSave=null,upiSuggestName="";
 let scanStream=null,scanTimer=null,scanBusy=false,scanDecode=null,scanHandlers=null;
-let scanInfo=null,spPaidBy=null,spShare=[];
 
 function pFind(id){return data.participants.find(x=>x.id===Number(id))}
 function isVpa(s){return VPA_RE.test(s||"")}
@@ -1747,261 +1747,226 @@ function handleScanText(txt){
 }
 function scanBack(){let h=scanHandlers;scanHandlers=null;stopScanner();if(h&&h.onBack)h.onBack();else closeSheet()}
 
-/* ---------- paying: open the UPI app, then ask if it went through ---------- */
+/* ---------- paying: open the UPI app, then ask if it went through ----------
+   Payments are always started by the user INSIDE their UPI app: UPI apps decline
+   payment links from websites and other apps when the receiver is a personal UPI ID.
+   We copy the UPI ID, open the app, and ask how it went when the user comes back. */
+/* Links confirmed on a real Android phone (Chrome, Dec 2026). The generic upi://pay link
+   (error in PhonePe and Amazon Pay) and the Paytm / BHIM links tried did not work. */
+const UPI_APPS=[
+ {name:"Google Pay",path:"upi/",scheme:"tez",pkg:"com.google.android.apps.nbu.paisa.user"},
+ {name:"PhonePe",path:"",scheme:"phonepe",pkg:"com.phonepe.app"}
+];
+const PEND_KEY="pantherSplitsPending",PEND_MAX_AGE=60*60*1000;
+const IS_PHONE=IS_ANDROID||IS_IOS;
+
+/* If the app can't be opened, Chrome comes back here (?upi=fail) instead of the Play Store. */
+function appLink(a){
+ let back=encodeURIComponent(location.origin+location.pathname+"?upi=fail");
+ return `intent://${a.path}#Intent;scheme=${a.scheme};package=${a.pkg};S.browser_fallback_url=${back};end`;
+}
 function upiQuery(params){
  return Object.entries(params).filter(([k,v])=>v!==undefined&&v!==null&&v!=="")
    .map(([k,v])=>k+"="+encodeURIComponent(String(v)).replace(/%40/g,"@")).join("&");
 }
-function copyRowsHtml(){
- return (pendingPay&&pendingPay.copy||[]).map(([l,v],i)=>`<div class="copy-row"><span>${esc(l)}: <b>${esc(v)}</b></span><button type="button" class="link-btn" onclick="copyPending(${i})">Copy</button></div>`).join("");
-}
-function copyPending(i){let r=pendingPay&&pendingPay.copy[i];if(r)copyText(r[1],r[0])}
-/* params: pa, pn, am (+ any original QR params). pend: question, sub, onPaid */
-function startPayment(params,pend){
- let amt=Number(params.am).toFixed(2);
- let q=upiQuery({...params,am:amt,cu:"INR"});
- // close any open sheet first, without its close handler wiping the payment we're about to start
- if(!document.getElementById("sheetBackdrop").hidden){sheetOnClose=null;closeSheet()}
- pendingPay={...pend,copy:[["UPI ID",params.pa],["Amount",amt]],urls:[],asked:false};
- if(IS_ANDROID){launchUpi("upi://pay?"+q);return}
- if(IS_IOS){
-   // iPhone UPI apps don't reliably answer the generic link, so offer each app directly
-   pendingPay.urls=["gpay://upi/pay?"+q,"phonepe://pay?"+q,"paytmmp://pay?"+q,"upi://pay?"+q];
-   openSheet(`<h3 id="sheetTitle">Pay ₹${fmt(amt)} with</h3>
-    <div class="app-choices">
-     <button type="button" class="btn btn-outline" onclick="launchUpiIdx(0)">Google Pay</button>
-     <button type="button" class="btn btn-outline" onclick="launchUpiIdx(1)">PhonePe</button>
-     <button type="button" class="btn btn-outline" onclick="launchUpiIdx(2)">Paytm</button>
-     <button type="button" class="btn btn-outline" onclick="launchUpiIdx(3)">Other UPI app</button>
-    </div>
-    <p class="small">Or pay manually in any UPI app:</p>${copyRowsHtml()}
-    <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Cancel</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">I've paid</button></div>`);
-   return;
- }
- showPayQr("upi://pay?"+q,amt);   // computer: show a QR to scan with the phone
-}
-function launchUpiIdx(i){let u=pendingPay&&pendingPay.urls[i];if(u){closeSheet();launchUpi(u)}}
-function launchUpi(url){
- if(!pendingPay)return;
- pendingPay.left=false;
- let a=document.createElement("a");a.href=url;a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
- clearTimeout(pendingPay.timer);
- // If the page never went to the background, the UPI app may not have opened — ask anyway, with manual details
- pendingPay.timer=setTimeout(()=>{if(pendingPay&&!pendingPay.left&&document.visibilityState==="visible")askPaid()},3000);
-}
-document.addEventListener("visibilitychange",()=>{
- if(!pendingPay)return;
- if(document.visibilityState==="hidden")pendingPay.left=true;
- else if(pendingPay.left){clearTimeout(pendingPay.timer);setTimeout(askPaid,350)}
-});
-function askPaid(){
- if(!pendingPay||pendingPay.asked)return;
- pendingPay.asked=true;
- openSheet(`<h3 id="sheetTitle">${esc(pendingPay.question)}</h3>
-  <p>${esc(pendingPay.sub||"Only tap Yes if your UPI app showed the payment as successful.")}</p>
-  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not yet</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">Yes, it went through</button></div>
-  ${pendingPay.fallback?`<p class="small mt10"><button type="button" class="link-btn" onclick="payAnotherWay()">Declined, or nothing filled in? Pay another way</button></p>`:""}
-  <details class="small mt10"><summary>UPI app didn't open?</summary><p class="small mt10">Pay manually in any UPI app with these details, then tap Yes.</p>${copyRowsHtml()}</details>`,
-  ()=>{pendingPay=null});
-}
-function payDone(){let p=pendingPay;pendingPay=null;closeSheet();if(p&&p.onPaid)p.onPaid()}
-function payNotDone(){pendingPay=null;closeSheet()}
-async function showPayQr(url,amt){
- pendingPay.asked=true;
- openSheet(`<h3 id="sheetTitle">Scan to pay ₹${fmt(amt)}</h3>
-  <p>Open any UPI app on your phone and scan this code. It fills in the payee and amount.</p>
-  <div class="qr-box" id="payQr"><span class="small">Making QR code…</span></div>
-  ${copyRowsHtml()}
-  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not yet</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">I've paid</button></div>`,
-  ()=>{pendingPay=null});
- try{
-   await loadScript(QRGEN_URL);
-   let qr=qrcode(0,"M");qr.addData(url);qr.make();
-   let box=document.getElementById("payQr");
-   if(box)box.innerHTML=`<img alt="UPI payment QR code for ₹${fmt(amt)}" src="${qr.createDataURL(6,2)}">`;
- }catch(e){let box=document.getElementById("payQr");if(box)box.innerHTML='<span class="small">The QR code needs internet — use the details below in your UPI app.</span>'}
-}
-function markSettled(k){
- if(!data.settled.includes(k))data.settled.push(k);
- save();calculate();toast("Marked as paid ✓");
-}
-
-/* ---------- Paying a personal UPI ID: copy it, pay inside the UPI app ----------
-   UPI apps decline payment links ("intents") from other apps/sites when the receiver
-   is a personal UPI ID (PhonePe: "declined for security reasons"; Google Pay shows a
-   misleading "bank limit" error). Payments a user starts inside their UPI app are fine.
-   A website also can't open a UPI app's home screen: Chrome only lets web pages open
-   app screens marked as web-openable, so such links fall through to the Play Store.
-   So we copy the UPI ID / number, the user switches to their app, and we ask on return. */
 function copySync(text){
  // must run inside the tap, before we leave for the UPI app
  let t=document.createElement("textarea");t.value=text;t.setAttribute("readonly","");t.style.position="fixed";t.style.opacity="0";
  document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(e){}t.remove();
  try{if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{})}catch(e){}
 }
-/* o: payId, isMobile, payeeName, amt, directQuery (upi query string, UPI IDs only), question, sub, onPaid */
-function assistedPay(o){
- let amt=Number(o.amt).toFixed(2),name=esc(o.payeeName),kind=o.isMobile?"mobile number":"UPI ID";
- if(!document.getElementById("sheetBackdrop").hidden){sheetOnClose=null;closeSheet()}
- pendingPay={question:o.question,sub:o.sub,onPaid:o.onPaid,copy:[[o.isMobile?"Mobile":"UPI ID",o.payId],["Amount",amt]],urls:[],asked:true,o};
- // On a computer, a QR scanned inside the phone's UPI app is the smoothest route
- if(!IS_ANDROID&&!IS_IOS&&!o.isMobile){showPayQr("upi://pay?"+o.directQuery,amt);return}
- let phone=IS_ANDROID||IS_IOS,option=o.isMobile?"Pay phone number":"Pay UPI ID";
- openSheet(`<h3 id="sheetTitle">Pay ${name} ₹${fmt(amt)}</h3>
-  <ol class="pay-steps">
-   <li>Copy ${name}'s ${kind}.</li>
-   <li>Open your UPI app (Google Pay, PhonePe, Paytm…) and choose <strong>${option}</strong>.</li>
-   <li>Paste it and enter <strong>₹${fmt(amt)}</strong>.</li>
-   ${phone?"<li>Come back here — we'll ask if it went through.</li>":""}
-  </ol>
-  <button type="button" class="btn btn-primary" style="width:100%" onclick="copyAndWait()">Copy ${kind}</button>
-  ${!o.isMobile?`<button type="button" class="btn btn-outline mt10" style="width:100%" onclick="savePayQr()">Or save a payment QR (amount filled in)</button>
-  <p class="small" style="margin-top:6px">Then choose <em>Scan from gallery</em> (or <em>Upload QR</em>) in your UPI app.</p>`:""}
-  ${copyRowsHtml()}
-  <p class="small">Your UPI app shows the receiver's bank-verified name — check it's ${name} before paying.</p>
-  ${!o.isMobile&&phone?`<p class="small"><button type="button" class="link-btn" onclick="tryDirectLink()">Try a one-tap payment link</button> — some UPI apps still allow it.</p>`:""}
-  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not yet</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">I've paid</button></div>`,
-  ()=>{pendingPay=null});
+
+/* pendingPay is plain data, so it can be saved while the user is away in their UPI app:
+   {kind:"settle",key,payId,isMobile,name,amt} or {kind:"expense",desc,amt,paidBy,sharedBy},
+   plus armed (ask on return) and left (page went to the background). */
+function savePending(){try{if(pendingPay)localStorage.setItem(PEND_KEY,JSON.stringify({...pendingPay,at:Date.now()}));else localStorage.removeItem(PEND_KEY)}catch(e){}}
+function clearPending(){if(pendingPay)clearTimeout(payTimer);pendingPay=null;savePending()}
+function armPending(){if(pendingPay){pendingPay.armed=true;pendingPay.left=false;savePending()}}
+/* Closing the sheet keeps an armed payment, so we still ask after they've paid. */
+function paySheetClosed(){if(pendingPay&&!pendingPay.armed)clearPending()}
+let payTimer=null;
+document.addEventListener("visibilitychange",()=>{
+ if(!pendingPay||!pendingPay.armed)return;
+ if(document.visibilityState==="hidden")pendingPay.left=true;
+ else if(pendingPay.left){clearTimeout(payTimer);payTimer=setTimeout(askPaid,350)}
+});
+/* Chrome may have unloaded this page while the user was paying: pick the payment up again. */
+function restorePending(){
+ let failed=new URLSearchParams(location.search).get("upi")==="fail";
+ if(failed)history.replaceState(null,"",location.pathname);
+ let p=null;try{p=JSON.parse(localStorage.getItem(PEND_KEY)||"null")}catch(e){}
+ let ids=allIds(),ok=p&&p.armed&&Date.now()-p.at<PEND_MAX_AGE&&
+   (p.kind==="settle"?!!lastPairs[p.key]:p.kind==="expense"&&ids.includes(p.paidBy)&&p.sharedBy.every(i=>ids.includes(i)));
+ if(!ok){pendingPay=null;savePending();return}
+ pendingPay=p;
+ if(!failed)return askPaid();
+ if(p.kind==="settle")openSettleSheet();else openExpensePaySheet();
+ toast("That app couldn't be opened — open it yourself, then come back here");
 }
-/* Copy, then wait: when the page goes to the background and comes back, ask if it went through. */
-function copyAndWait(){
- let p=pendingPay;if(!p)return;
- copySync(p.copy[0][1]);
- p.asked=false;p.left=false;
- toast(`${p.copy[0][0]} copied — now open your UPI app and paste it`);
+function openUpiApp(i){
+ let p=pendingPay,a=UPI_APPS[i];if(!p||!a)return;
+ if(p.payId){copySync(p.payId);toast(`${p.isMobile?"Mobile number":"UPI ID"} copied — paste it in ${a.name}`)}
+ armPending();
+ let el=document.createElement("a");el.href=appLink(a);el.rel="noopener";document.body.appendChild(el);el.click();el.remove();
 }
-function leaveForUpi(url){
- let p=pendingPay;if(!p)return;
- p.asked=false;sheetOnClose=null;closeSheet();pendingPay=p;   // keep the payment; ask when they come back
- launchUpi(url);
+function appButtonsHtml(prefix){
+ return IS_ANDROID?`<div class="app-choices">${UPI_APPS.map((a,i)=>`<button type="button" class="btn btn-primary" onclick="openUpiApp(${i})">${prefix} ${a.name}</button>`).join("")}</div>`:"";
 }
-function tryDirectLink(){
- let p=pendingPay;if(!p||!p.o||!p.o.directQuery)return;
- let o=p.o;p.fallback=()=>assistedPay(o);   // if the app declines it, offer the copy route again
- leaveForUpi("upi://pay?"+o.directQuery);
+function copyRowsHtml(){
+ let p=pendingPay;if(!p)return "";
+ let rows=[];
+ if(p.payId)rows.push([p.isMobile?"Mobile":"UPI ID",p.payId]);
+ rows.push(["Amount",Number(p.amt).toFixed(2)]);
+ return rows.map(([l,v])=>`<div class="copy-row"><span>${l}: <b>${esc(v)}</b></span><button type="button" class="link-btn" data-v="${esc(v)}" onclick="copyDetail('${l}',this.dataset.v)">Copy</button></div>`).join("");
 }
-/* After a one-tap link: the app declined it or opened with nothing filled in. */
-function payAnotherWay(){
- let p=pendingPay;if(!p||!p.fallback)return;
- sheetOnClose=null;closeSheet();pendingPay=null;
- p.fallback();
-}
-/* A PNG of the payment QR (payee + amount) to scan from the gallery inside a UPI app. */
-async function savePayQr(){
- let p=pendingPay;if(!p||!p.o||!p.o.directQuery)return;
- try{await loadScript(QRGEN_URL)}catch(e){return toast("Saving the QR needs internet the first time")}
- let qr=qrcode(0,"M");qr.addData("upi://pay?"+p.o.directQuery);qr.make();
- let n=qr.getModuleCount(),cell=10,pad=4*cell,size=n*cell+pad*2,cap=80;
- let cv=document.createElement("canvas");cv.width=size;cv.height=size+cap;
- let x=cv.getContext("2d");
- x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.fillStyle="#000";
- for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))x.fillRect(pad+c*cell,pad+r*cell,cell,cell);
- x.textAlign="center";x.font="bold 24px sans-serif";x.fillText(`Pay ${p.o.payeeName} ₹${fmt(p.o.amt)}`,size/2,size+30);
- x.font="17px sans-serif";x.fillStyle="#555";x.fillText(`${p.o.payId} · PantherSplits`,size/2,size+58);
- let a=document.createElement("a");a.href=cv.toDataURL("image/png");
- a.download=`pay-${String(p.o.payeeName).replace(/[^a-z0-9]+/gi,"-").toLowerCase()}-${Number(p.o.amt).toFixed(0)}.png`;
- document.body.appendChild(a);a.click();a.remove();
- toast("QR saved — open your UPI app and choose Scan from gallery");
-}
+function copyDetail(label,v){copyText(v,label);if(IS_PHONE)armPending()}
 
 /* ---------- Pay buttons in Settle up ---------- */
 function paySettlement(k){
  let p=lastPairs[k];if(!p)return;
  if(getMe()===null)return askWhoAmI(()=>paySettlement(k));
- let payee=pFind(p.to),name=displayName(payee),amt=Number(p.amt).toFixed(2);
- if(!payee.upi){
-   pendingPay={question:"",copy:[["Amount",amt]],onPaid:()=>markSettled(k),asked:true};
-   return openSheet(`<h3 id="sheetTitle">${esc(name)} hasn't added a UPI ID</h3>
-    <p>Add ${esc(name)}'s UPI ID or mobile number once, and paying them takes just a couple of taps.</p>
-    <button type="button" class="btn btn-primary" style="width:100%" onclick="openUpiSheet(${p.to},()=>paySettlement('${k}'))">Add ${esc(name)}'s UPI ID</button>
-    <p class="small mt10">Already paid another way?</p>${copyRowsHtml()}
-    <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Close</button><button type="button" class="btn btn-outline btn-sm" onclick="payDone()">Mark as paid</button></div>`,
-    ()=>{pendingPay=null});
- }
- // Friends are personal UPI IDs: UPI apps decline payment links to those, so pay inside the app
- let mobile=!isVpa(payee.upi);
- assistedPay({payId:payee.upi,isMobile:mobile,payeeName:name,amt,
-   directQuery:mobile?"":upiQuery({pa:payee.upi,pn:name,am:amt,cu:"INR",tn:"PantherSplits settle-up"}),
-   question:`Did your ₹${fmt(amt)} payment to ${name} go through?`,onPaid:()=>markSettled(k)});
+ let payee=pFind(p.to),name=displayName(payee);
+ clearPending();
+ pendingPay={kind:"settle",key:k,payId:payee.upi||"",isMobile:!!payee.upi&&!isVpa(payee.upi),name,amt:Number(p.amt)};
+ if(payee.upi)return openSettleSheet();
+ openSheet(`<h3 id="sheetTitle">${esc(name)} hasn't added a UPI ID</h3>
+  <p>Add ${esc(name)}'s UPI ID or mobile number once, and paying them takes just a couple of taps.</p>
+  <button type="button" class="btn btn-primary" style="width:100%" onclick="openUpiSheet(${p.to},()=>paySettlement('${k}'))">Add ${esc(name)}'s UPI ID</button>
+  <p class="small mt10">Already paid another way?</p>${copyRowsHtml()}
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Close</button><button type="button" class="btn btn-outline btn-sm" onclick="payDone()">Mark as paid</button></div>`,paySheetClosed);
+}
+function openSettleSheet(){
+ let p=pendingPay,name=esc(p.name),amt=fmt(p.amt),kind=p.isMobile?"mobile number":"UPI ID",
+   option=p.isMobile?"Pay phone number":"Pay UPI ID";
+ if(!IS_PHONE&&!p.isMobile)return showPayQr();   // computer: scan a QR with the phone's UPI app
+ openSheet(`<h3 id="sheetTitle">Pay ${name} ₹${amt}</h3>
+  <ol class="pay-steps">
+   <li>${IS_ANDROID?`Tap your UPI app. We copy ${name}'s ${kind} and open it.`:`Copy ${name}'s ${kind} and open your UPI app.`}</li>
+   <li>There, choose <strong>${option}</strong>, paste, and enter <strong>₹${amt}</strong>.</li>
+   ${IS_PHONE?"<li>Pay, then come back here. We'll ask if it went through.</li>":""}
+  </ol>
+  ${appButtonsHtml("Open")}
+  ${IS_ANDROID?'<p class="small mt10">Using Paytm, BHIM or another app? Copy the details and open it yourself:</p>':""}
+  ${copyRowsHtml()}
+  ${!p.isMobile?`<p class="small"><button type="button" class="link-btn" onclick="savePayQr()">Save a payment QR</button> with the amount filled in, to scan from the gallery in your UPI app.</p>`:""}
+  <p class="small">Check that your UPI app shows ${name}'s name before you pay.</p>
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not now</button><button type="button" class="btn btn-outline btn-sm" onclick="payDone()">I've paid</button></div>`,paySheetClosed);
+}
+function markSettled(k){
+ if(!lastPairs[k])return toast("Your split has changed since then, so that payment no longer applies");
+ if(!data.settled.includes(k))data.settled.push(k);
+ save();calculate();toast("Marked as paid ✓");
+}
+function settleQrData(){
+ let p=pendingPay;
+ return "upi://pay?"+upiQuery({pa:p.payId,pn:p.name,am:Number(p.amt).toFixed(2),cu:"INR",tn:"PantherSplits settle-up"});
+}
+async function showPayQr(){
+ let url=settleQrData(),amt=fmt(pendingPay.amt);
+ openSheet(`<h3 id="sheetTitle">Scan to pay ₹${amt}</h3>
+  <p>Open any UPI app on your phone and scan this code. It fills in the payee and amount.</p>
+  <div class="qr-box" id="payQr"><span class="small">Making QR code…</span></div>
+  ${copyRowsHtml()}
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Not yet</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">I've paid</button></div>`,paySheetClosed);
+ try{
+   await loadScript(QRGEN_URL);
+   let qr=qrcode(0,"M");qr.addData(url);qr.make();
+   let box=document.getElementById("payQr");
+   if(box)box.innerHTML=`<img alt="UPI payment QR code for ₹${amt}" src="${qr.createDataURL(6,2)}">`;
+ }catch(e){let box=document.getElementById("payQr");if(box)box.innerHTML='<span class="small">The QR code needs internet — use the details below in your UPI app.</span>'}
+}
+/* A PNG of the payment QR (payee + amount) to scan from the gallery inside a UPI app. */
+async function savePayQr(){
+ let p=pendingPay;if(!p||!p.payId||p.isMobile)return;
+ let url=settleQrData();
+ try{await loadScript(QRGEN_URL)}catch(e){return toast("Saving the QR needs internet the first time")}
+ let qr=qrcode(0,"M");qr.addData(url);qr.make();
+ let n=qr.getModuleCount(),cell=10,pad=4*cell,size=n*cell+pad*2,cap=80;
+ let cv=document.createElement("canvas");cv.width=size;cv.height=size+cap;
+ let x=cv.getContext("2d");
+ x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.fillStyle="#000";
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(qr.isDark(r,c))x.fillRect(pad+c*cell,pad+r*cell,cell,cell);
+ x.textAlign="center";x.font="bold 24px sans-serif";x.fillText(`Pay ${p.name} ₹${fmt(p.amt)}`,size/2,size+30);
+ x.font="17px sans-serif";x.fillStyle="#555";x.fillText(`${p.payId} · PantherSplits`,size/2,size+58);
+ let a=document.createElement("a");a.href=cv.toDataURL("image/png");
+ a.download=`pay-${String(p.name).replace(/[^a-z0-9]+/gi,"-").toLowerCase()}-${Number(p.amt).toFixed(0)}.png`;
+ document.body.appendChild(a);a.click();a.remove();
+ if(IS_PHONE)armPending();
+ toast("QR saved — open your UPI app and choose Scan from gallery");
 }
 
-/* ---------- Scan & pay ---------- */
-function startScanPay(){
- if(data.mode==="split"&&getMe()===null)return askWhoAmI(()=>startScanPay());
- openScanner("Scan & pay","Point your camera at the shop's UPI QR code.",info=>openScanPayForm(info),()=>closeSheet());
-}
-function openScanPayForm(info){
- scanInfo=info;
- let desc=document.getElementById("desc").value.trim()||info.pn||"";
+/* ---------- Pay a shop in the UPI app, then add the expense ---------- */
+function startUpiExpense(){
+ if(data.mode==="split"&&getMe()===null)return askWhoAmI(()=>startUpiExpense());
  let typed=Number(document.getElementById("amount").value);
- let amt=info.am||(typed>0?typed:"");
- spPaidBy=getMe()??newPaidBy;
- spShare=[...newShareSel];
- openSheet(`<h3 id="sheetTitle">Pay ${esc(info.pn||info.pa)}</h3>
-  <div class="payee-box"><strong>${esc(info.pn||"UPI payee")}</strong><span>${esc(info.pa)}</span></div>
+ clearPending();
+ pendingPay={kind:"expense",desc:document.getElementById("desc").value.trim().slice(0,MAX_DESC_LEN),amt:typed>0?typed:"",
+   paidBy:data.mode==="pool"?data.collectorId:getMe(),sharedBy:newShareSel.length?[...newShareSel]:allIds()};
+ openExpensePaySheet();
+}
+function openExpensePaySheet(){
+ openSheet(`<h3 id="sheetTitle">Pay, then add it here</h3>
+  <ol class="pay-steps">
+   <li>${IS_ANDROID?"Tap your UPI app to open it. For any other app, open it yourself.":"Open your UPI app."}</li>
+   <li>Scan the shop's QR there and pay.</li>
+   <li>Come back here and confirm. We'll add the expense to your split.</li>
+  </ol>
+  ${appButtonsHtml("Open")}
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">Cancel</button><button type="button" class="btn btn-outline btn-sm" onclick="askPaid()">I've paid</button></div>`,paySheetClosed);
+ armPending();   // leaving for any UPI app counts, even one opened by hand
+}
+
+/* ---------- "Did it go through?" ---------- */
+function askPaid(){
+ let p=pendingPay;if(!p)return;
+ p.armed=false;   // ask once; the saved copy stays until they answer
+ if(p.kind==="settle"){
+   return openSheet(`<h3 id="sheetTitle">Did your ₹${fmt(p.amt)} payment to ${esc(p.name)} go through?</h3>
+    <p>Only tap Yes if your UPI app showed the payment as successful.</p>
+    <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">No</button><button type="button" class="btn btn-outline btn-sm" onclick="openSettleSheet()">Try again</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">Yes, it went through</button></div>`,paySheetClosed);
+ }
+ let n=data.participants.length;
+ openSheet(`<h3 id="sheetTitle">Did the payment go through?</h3>
+  <p>If yes, check the details and we'll add it to your split.</p>
   <label class="lbl" for="spDesc">What was it for?</label>
-  <span class="field"><input id="spDesc" maxlength="60" value="${esc(desc)}" placeholder="Dinner, cab, tickets…" oninput="spError('')"></span>
-  <label class="lbl" for="spAmt">Amount ₹</label>
-  <span class="field"><input id="spAmt" type="number" min="0.01" max="10000000" step="0.01" value="${amt}" ${info.am?"readonly":""} onkeydown="blockBadNumberKeys(event)" oninput="spError('')" ${info.am?"":"autofocus"}></span>
-  ${info.am?'<p class="small" style="margin-top:6px">Amount set by the QR code.</p>':""}
-  ${data.mode==="split"?'<label class="lbl">Paid by</label><div class="chips payer" id="spPayer"></div>':""}
+  <span class="field"><input id="spDesc" maxlength="60" value="${esc(p.desc)}" placeholder="Dinner, cab, tickets…" oninput="spError('')"></span>
+  <label class="lbl" for="spAmt">Amount paid ₹</label>
+  <span class="field"><input id="spAmt" type="number" min="0.01" max="10000000" step="0.01" value="${p.amt}" onkeydown="blockBadNumberKeys(event)" oninput="spError('')"></span>
+  ${data.mode==="split"?`<p class="small mt10">Paid by <strong>${esc(pName(p.paidBy))}</strong></p>`:""}
   <label class="lbl">${data.mode==="pool"?"For whom":"Split among"}</label><div class="chips" id="spShare"></div>
   <p class="sheet-err" id="spErr" hidden></p>
-  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="scanPayAddOnly()">Add without paying</button><button type="button" class="btn btn-outline btn-sm" onclick="closeSheet()">Cancel</button><button type="button" class="btn btn-primary btn-sm" onclick="scanPayGo()">Pay with UPI</button></div>`);
+  <div class="sheet-actions"><button type="button" class="btn btn-outline btn-sm grow" onclick="payNotDone()">No</button><button type="button" class="btn btn-outline btn-sm" onclick="openExpensePaySheet()">Try again</button><button type="button" class="btn btn-primary btn-sm" onclick="payDone()">Yes, add expense</button></div>`,paySheetClosed);
  renderSpChips();
 }
 function renderSpChips(){
- let pay=document.getElementById("spPayer");
- if(pay)pay.innerHTML=data.participants.map(p=>chipHtml(p,p.id===spPaidBy,"spPickPayer")).join("");
- let sh=document.getElementById("spShare");
- if(sh)sh.innerHTML=data.participants.map(p=>chipHtml(p,spShare.includes(p.id),"spToggleShare")).join("");
+ let el=document.getElementById("spShare");
+ if(el&&pendingPay)el.innerHTML=data.participants.map(p=>chipHtml(p,pendingPay.sharedBy.includes(p.id),"spToggleShare")).join("");
 }
-function spPickPayer(id){spPaidBy=id;renderSpChips()}
 function spToggleShare(id){
- spShare=spShare.includes(id)?spShare.filter(x=>x!==id):[...spShare,id];
- if(!spShare.length)spShare=[id];
+ let s=pendingPay.sharedBy;
+ s=s.includes(id)?s.filter(x=>x!==id):[...s,id];
+ pendingPay.sharedBy=s.length?s:[id];
  renderSpChips();
 }
 function spError(msg){let e=document.getElementById("spErr");if(e){e.textContent=msg;e.hidden=!msg}}
-function readScanForm(){
+function payDone(){
+ let p=pendingPay;if(!p)return closeSheet();
+ if(p.kind==="settle"){clearPending();closeSheet();return markSettled(p.key)}
  let desc=document.getElementById("spDesc").value.trim().slice(0,MAX_DESC_LEN);
- if(!desc){spError("Add a short description, e.g. Dinner.");return null}
+ if(!desc)return spError("Add a short description, e.g. Dinner.");
  let chk=validateAmount(document.getElementById("spAmt").value);
- if(!chk.ok){spError(chk.error);return null}
- return {desc,amount:chk.amount,
-   paidBy:data.mode==="pool"?(data.collectorId||data.participants[0].id):(spPaidBy||data.participants[0].id),
-   sharedBy:spShare.length?[...spShare]:allIds()};
-}
-function commitScanExpense(d){
+ if(!chk.ok)return spError(chk.error);
+ clearPending();closeSheet();
  snapshot();
- data.expenses.push({id:uid(),...d});
- if(data.mode==="split")data.lastPayer=d.paidBy;
+ data.expenses.push({id:uid(),desc,amount:chk.amount,paidBy:p.paidBy,sharedBy:[...p.sharedBy]});
+ if(data.mode==="split")data.lastPayer=p.paidBy;
  document.getElementById("desc").value="";
  let a=document.getElementById("amount");a.value="";a.dataset.prevValid="";
  newShareSel=allIds();
  save();render();
- toast(`Added “${d.desc}” — ₹${fmt(d.amount)}`,true);
+ toast(`Added “${desc}” — ₹${fmt(chk.amount)}`,true);
 }
-function scanPayGo(){
- let d=readScanForm();if(!d)return;
- let params={...scanInfo.params,am:d.amount};
- if(!params.tn)params.tn=d.desc.slice(0,40);
- let pend={question:`Did your ₹${fmt(d.amount)} payment to ${scanInfo.pn||scanInfo.pa} go through?`,
-   sub:`If yes, “${d.desc}” is added to your split.`,onPaid:()=>commitScanExpense(d)};
- // UPI apps accept payment links to merchants but decline them for personal UPI IDs.
- let assisted={payId:scanInfo.pa,isMobile:false,payeeName:scanInfo.pn||scanInfo.pa,amt:d.amount,
-   directQuery:upiQuery({...params,am:Number(d.amount).toFixed(2),cu:"INR"}),...pend};
- if(isMerchantQr(scanInfo.params))return startPayment(params,{...pend,fallback:()=>assistedPay(assisted)});
- assistedPay(assisted);
-}
-/* Shop QRs carry a merchant category code (mc ≠ 0000) and/or merchant fields such as a
-   transaction reference or merchant/terminal ID. Personal QRs have none of these. */
-function isMerchantQr(params){
- let mc=String(params.mc||"").trim();
- if(mc&&!/^0+$/.test(mc))return true;
- return ["tr","tid","mid","msid","mtid"].some(k=>String(params[k]||"").trim()!=="");
-}
-function scanPayAddOnly(){let d=readScanForm();if(!d)return;closeSheet();commitScanExpense(d)}
+function payNotDone(){clearPending();closeSheet()}
 
 normalizeData();
 if(!loadSharedProject()){
@@ -2010,6 +1975,8 @@ if(!loadSharedProject()){
  if((m==="pool"||m==="split")&&data.mode!==m){data.mode=m;normalizeData();save();}
 }
 render();
+document.getElementById("upiPayBtn").hidden=!IS_PHONE;   // only useful where the UPI app is
+restorePending();
 window.addEventListener("hashchange",()=>{if(location.hash.startsWith("#share=")&&loadSharedProject())render();});
 
 /* ---------- offline + install ---------- */
